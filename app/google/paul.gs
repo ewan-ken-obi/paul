@@ -16,11 +16,12 @@ var TABS = {
 };
 
 /* The menu in the Sheet. */
-function onOpen() { SpreadsheetApp.getUi().createMenu('Paul').addItem('Set up', 'setUp').addItem('Mail me the link for a device', 'mailLink').addItem('Lock every device out', 'lockOut').addToUi(); }
+function onOpen() { SpreadsheetApp.getUi().createMenu('Paul').addItem('Set up', 'setUp').addItem('Check every part', 'check').addSeparator().addItem('Mail me the link for a device', 'mailLink').addItem('Lock every device out', 'lockOut').addToUi(); }
 
 /* Run this once. It makes the tabs, the timer and the code. Google asks for permission here. Running it again does no harm. */
 function setUp() {
-  var ss = SpreadsheetApp.getActive(); prop_('SHEET', ss.getId()); key_();
+  if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);      /* asks again if one box was left empty */
+  var ss = SpreadsheetApp.getActive(); prop_('SHEET', ss.getId()); key_(); if (/^Copy of /.test(ss.getName())) ss.rename('Paul');
   Object.keys(TABS).forEach(function (n) {
     var sh = ss.getSheetByName(n) || ss.insertSheet(n), w = TABS[n].length;
     sh.getRange(1, 1, 1, w).setValues([TABS[n]]).setBackground('#d9d9d9').setFontWeight('bold'); sh.setFrozenRows(1);
@@ -33,7 +34,19 @@ function setUp() {
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(5).create();
   CalendarApp.getDefaultCalendar().getName(); MailApp.getRemainingDailyQuota(); mails_('newer_than:1d', 1); prop_('TICK', String(Date.now()));
   log_('Set up. Next: Deploy, New deployment, Web app, access Anyone, then open the link it shows.');
-  tell_owner_('Paul is set up', prop_('MET') ? 'Everything is in place.' : 'Next, choose Extensions, Apps Script. There press Deploy, New deployment, Deploy, and open the link it shows.');
+  tell_owner_('Paul is set up', prop_('MET') === '1' ? 'Everything is in place.' : 'Next, choose Extensions, Apps Script. There press Deploy, New deployment, Deploy, and open the link it shows.');
+}
+/* Tries every part once and says how it went, here and in the Log. */
+function check() {
+  var out = [], test = function (name, f) { try { out.push(name + ': works' + (f() || '')); } catch (x) { out.push(name + ': does not work. ' + x.message); } }, fail = function (t) { throw new Error(t); };
+  test('The list', function () { return ', ' + open_().items.live().filter(function (i) { return i.kind !== 'note' && ['open', 'waiting', 'someday'].indexOf(i.state) >= 0; }).length + ' open'; });
+  test('Reading mail', function () { mails_('newer_than:1d', 1); });
+  test('Sending mail', function () { var n = MailApp.getRemainingDailyQuota(); if (n < 1) fail('Google allows no more mail today.'); return ', ' + n + ' left today'; });
+  test('Calendars', function () { return ', ' + cals_().length + ' found'; });
+  test('The timer', function () { var t = +prop_('TICK') || 0, m = Math.round((Date.now() - t) / 60000); if (!t || m > 45) fail('Choose Paul, then Set up.'); return ', last looked ' + (m < 1 ? 'just now' : m + ' minutes ago'); });
+  test('The link for devices', function () { if (!answers_(prop_('URL'))) fail('Choose Paul, then Mail me the link for a device.'); });
+  test('Phones with alerts', function () { return ', ' + subs_().length + ' set up'; });
+  log_('Checked. ' + out.join('. ')); SpreadsheetApp.getUi().alert('How Paul is doing', out.join('\n'), SpreadsheetApp.getUi().ButtonSet.OK);
 }
 function tell_owner_(head, text) { try { SpreadsheetApp.getActive().toast(text, head, -1); } catch (x) { } }
 
@@ -52,9 +65,11 @@ function sendLink_() {
 function doGet() {
   var say = function (t) { return ContentService.createTextOutput(t); }, d = JSON.parse(prop_('DOOR') || '{"n":0,"at":0}'), u = '';
   if (!prop_('SHEET')) return say('Paul is here, but not set up yet. In his Sheet choose Paul, then Set up. Then open this page again.');
-  if (prop_('MET') || d.n >= 5) return say('Paul is here and at work. To connect one more device, open his Sheet and choose Paul, then Mail me the link for a device.');
-  if (Date.now() - d.at < 60000) return say('Paul is here. The link is on its way to his owner by mail.');
-  prop_('DOOR', JSON.stringify({ n: d.n + 1, at: Date.now() })); try { u = ScriptApp.getService().getUrl(); } catch (x) { }
+  if (Date.now() - d.at < 60000) return say('Paul is here. If he is new, the link is on its way to his owner by mail.');
+  if (prop_('MET') === '1' && !answers_(prop_('URL'))) { prop_('MET', '0'); d.n = 0; }      /* deployed again under a new address */
+  prop_('DOOR', JSON.stringify({ n: d.n + 1, at: Date.now() }));
+  if (prop_('MET') === '1' || d.n >= 5) return say('Paul is here and at work. To connect one more device, open his Sheet and choose Paul, then Mail me the link for a device.');
+  try { u = ScriptApp.getService().getUrl(); } catch (x) { }
   if (!answers_(u)) return say('Paul is here, but he cannot be reached from outside yet. In Apps Script press Deploy, Manage deployments, and check that Who has access is set to Anyone. If it is, copy the address of this page. Then open the Sheet, choose Paul, then Mail me the link for a device, and paste it there.');
   prop_('URL', u); sendLink_(); return say('Paul is here. He has just mailed his owner a link. Open that mail on each phone or computer that should have the list.');
 }
@@ -74,7 +89,7 @@ function lockOut() {
 
 function doPost(e) {
   var q; try { q = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad_request' }); }
-  if (!q || !q.k || q.k !== key_()) return out_({ error: 'key' }); if (q['do'] === 'here') return out_({ ok: 1, paul: 1 }); if (!prop_('MET')) prop_('MET', '1');
+  if (!q || !q.k || q.k !== key_()) return out_({ error: 'key' }); if (q['do'] === 'here') return out_({ ok: 1, paul: 1 }); if (prop_('MET') !== '1') prop_('MET', '1');
   var lock = LockService.getScriptLock(); if (!lock.tryLock(25000)) return out_({ error: 'busy' });
   try { var r = act_(q); return q.as === 'text' ? ContentService.createTextOutput(r.say || '') : out_(r); }
   catch (x) { log_('Error: ' + x.message); return q.as === 'text' ? ContentService.createTextOutput('Paul could not do that. ' + x.message) : out_({ error: 'failed', message: String(x.message).slice(0, 300) }); }
@@ -85,6 +100,8 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function act_(q) {
   var db = open_(), c;
   if (q['do'] === 'sync') {
+    /* the first device sets the clock of the Sheet. After that it is changed in the Sheet, under File, Settings */
+    if (!prop_('ZONE') && /^[A-Z][\w+-]+(\/[\w+-]+)+$/.test(q.zone || '')) { ss_().setSpreadsheetTimeZone(q.zone); prop_('ZONE', q.zone); }
     var made = db.adopt();                                   /* edits made by hand in the sheet win */
     (q.put && q.put.items || []).forEach(function (r) { db.items.take(r); }); (q.put && q.put.projects || []).forEach(function (r) { db.projects.take(r); });
     if (q.put && q.put.set) db.set.take(q.put.set);
