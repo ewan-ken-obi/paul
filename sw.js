@@ -1,5 +1,5 @@
 /* Keeps Paul open without a signal, and shows his alerts when he is closed. */
-const V = 'paul-49808e42ba', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const V = 'paul-557641be56', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('paul-') && x !== V && x !== 'paul-link').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 /* The saved copy opens at once. A newer one is fetched behind it and is there the next time. */
