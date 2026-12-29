@@ -1,5 +1,5 @@
 /* Keeps Paul open without a signal, and shows his alerts when he is closed. */
-const V = 'paul-79fdb79a2a', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const V = 'paul-49808e42ba', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('paul-') && x !== V && x !== 'paul-link').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 /* The saved copy opens at once. A newer one is fetched behind it and is there the next time. */
@@ -7,7 +7,9 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   /* the hand-over from Safari to the Home Screen, answered here and never sent anywhere */
   if (u.pathname.endsWith('/connection-only')) { e.respondWith(new Response('<script>parent.postMessage({paul:(document.cookie.match(/(?:^|; )paul=([\\w-]+)/)||[])[1]||""},location.origin)</' + 'script>', { headers: { 'Content-Type': 'text/html' } })); return; }
-  const key = e.request.mode === 'navigate' ? './' : e.request;
+  /* only the page itself is kept as the page: any other file opened by its address goes straight to the network */
+  const top = e.request.mode === 'navigate', home = new URL('./', self.registration.scope).pathname; if (top && u.pathname !== home && u.pathname !== home + 'index.html') return;
+  const key = top ? './' : e.request;
   e.respondWith(caches.open(V).then(async c => { const hit = await c.match(key), net = fetch(e.request).then(r => { if (r.ok) c.put(key, r.clone()); return r; }); if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }));
 });
 /* The alert itself carries nothing. The words are fetched from your own script, so they pass through no one else. */
