@@ -20,6 +20,7 @@ import { Block, Quiet, Two } from '../parts';
 import { script, permissions, handoff, pack, unpack, leave, site, saveFile } from '../device';
 import { notesPrompt } from '../AskClaude';
 import { version } from '../../package.json';
+import { SHEET } from '../sheet';
 import { mailWords, skillWords } from '../words';
 
 const s = stylex.create({ qr: { width: '180px', height: '180px', backgroundColor: 'white', padding: 'var(--spacing-2)' }, body: { paddingBlock: 'var(--spacing-4)' } });
@@ -73,25 +74,25 @@ function MailLink() {
   };
   return <VStack gap={2} width="100%"><TextInput label="Link from Paul’s mail" isLabelHidden value={text} onChange={setText} onEnter={use} placeholder={`${site()}#connect/…`} width="100%" status={bad ? { type: 'error', message: bad } : undefined} /><HStack><Button label="Connect" variant="primary" isLoading={busy} isDisabled={!text.trim()} onClick={use} /></HStack></VStack>;
 }
-const SHEET = import.meta.env.VITE_SHEET as string || '';
 function Connect() {
-  const host = S.host as any, on = host && host.kind === 'script', out = on && (S.net as any).why === 'key';
+  const host = S.host as any, on = host && host.kind === 'script', out = on && (S.net as any).why === 'key', [hand, setHand] = useState(!SHEET);
   if (out) return <Block title="Google"><VStack gap={3} xstyle={s.body}><Text as="p">Open the newest mail from Paul on this device, or paste the link from that mail here. What you wrote meanwhile goes up then.</Text><MailLink /></VStack></Block>;
   if (on) return <Block title="Google"><VStack gap={3} xstyle={s.body}><Text as="p">Connected. Send or forward mail to <b>{S.net.mail || 'your address with +paul before the @'}</b> and it becomes a task within five minutes. Write what to do on the first line.</Text><HStack gap={2} wrap="wrap"><Button label="Look now" onClick={async () => { try { await host.mail(); } catch { /* sync says why */ } await sync({ fresh: true }); say(S.net.error || 'Mail and calendar are up to date.'); }} /><Copy label="Copy the address" text={() => S.net.mail} /><Button label="Disconnect this device" onClick={() => { disconnect(); say('Disconnected. The Sheet and this device both keep the list.'); }} /></HStack><Quiet>Lost a phone? In the Sheet choose Paul, then Lock every device out. Every phone and computer is cut off at once, and Paul mails you a new link for the ones you still have.</Quiet><Quiet>To give Paul a newer script later, <Link onClick={async () => say((await copy(script())) ? 'Copied. Paste it over the old one in Apps Script.' : 'Copying is blocked here.')} hasUnderline type="inherit" color="inherit">copy it</Link>, paste it over the old one, then choose Deploy, Manage deployments, Edit, New version.</Quiet></VStack></Block>;
   return <Block title="Connect Google"><VStack gap={3} xstyle={s.body}><Text as="p">Ten minutes, once, on a computer. It gives you reminders, the morning note, the weekly report, mail to task, every calendar, and one list on every device. Paul runs in your own Google account, with no other company in between.</Text>
-    {SHEET ? <Steps>
-      <Step text="Make your own copy of Paul’s Sheet. The copy belongs to you, and nobody else can open it."><Button label="Copy the Sheet" href={`https://docs.google.com/spreadsheets/d/${SHEET}/copy`} target="_blank" rel="noopener" /></Step>
-      <Step text="In your copy choose Paul, to the right of Help, then Set up. Google asks for permission. Because the script is your own, it warns that it is not verified: choose Advanced, then Go to Paul. Then choose Set up once more." />
-      <Step text="Choose Extensions, Apps Script. There press Deploy, New deployment, Deploy. Then open the link it shows." />
-      <Step text="Paul mails you a link. Open that mail on this computer and on your phone, and each is connected. You can also paste the link here."><MailLink /></Step>
-    </Steps> : <><Steps>
+    {hand ? <Steps>
       <Step text="Open a new Google Sheet and name it Paul."><Button label="New Sheet" href="https://sheets.new" target="_blank" rel="noopener" /></Step>
       <Step text="In that Sheet choose Extensions, then Apps Script. Delete what is there, paste Paul’s script and press Save."><Copy label="Copy the script" text={script} done="Copied. Paste it into Apps Script." /></Step>
-      <Step text="Choose setUp at the top and press Run. Google asks for permission. Because the script is your own, it warns that it is not verified: choose Advanced, then Go to Paul." />
+      <Step text="Choose setUp at the top and press Run. Google asks for permission: tick every box. Because the script is your own, it warns that it is not verified: choose Advanced, then Go to Paul." />
       <Step text="Press Deploy, New deployment, Web app. Set Execute as to Me and Who has access to Anyone, and press Deploy. Then open the link it shows." />
       <Step text="Paul mails you a link. Open that mail on this computer and on your phone, and each is connected. You can also paste the link here."><MailLink /></Step>
-    </Steps>
-    <Quiet>To let Paul read mail without being able to change it, before step 3 open Project Settings, tick “Show appsscript.json”, and replace that file with <Link onClick={async () => say((await copy(permissions())) ? 'Copied. Paste it over appsscript.json.' : 'Copying is blocked here.')} hasUnderline type="inherit" color="inherit">this one</Link>.</Quiet></>}</VStack></Block>;
+    </Steps> : <Steps>
+      <Step text="Make your own copy of Paul’s Sheet. The copy is yours, and nobody else can open it."><Button label="Copy the Sheet" href={`https://docs.google.com/spreadsheets/d/${SHEET}/copy`} target="_blank" rel="noopener" /></Step>
+      <Step text="In your copy choose Paul, to the right of Help, then Set up. Google asks for permission: tick every box. Because the script is your own, it warns that it is not verified: choose Advanced, then Go to Paul. Then choose Set up once more." />
+      <Step text="Choose Extensions, then Apps Script. Press Deploy, New deployment, Deploy. Then open the link it shows." />
+      <Step text="Paul mails you a link. Open that mail on this computer and on your phone, and each is connected. You can also paste the link here."><MailLink /></Step>
+    </Steps>}
+    {hand ? <Quiet>To let Paul read mail without being able to change it, before step 3 open Project Settings, tick “Show appsscript.json”, and replace that file with <Link onClick={async () => say((await copy(permissions())) ? 'Copied. Paste it over appsscript.json.' : 'Copying is blocked here.')} hasUnderline type="inherit" color="inherit">this one</Link>.</Quiet> : null}
+    {SHEET ? <Quiet><Link onClick={() => setHand(!hand)} hasUnderline type="inherit" color="inherit">{hand ? 'Use the ready-made Sheet instead' : 'Or paste the script by hand'}</Link></Quiet> : null}</VStack></Block>;
 }
 function Phone({ c }: { c: any }) {
   const [busy, setBusy] = useState(false), host = S.host as any, on = typeof Notification !== 'undefined' && Notification.permission === 'granted' && disk.get('paul.alerts') === '1', phone = iphone(), can = 'PushManager' in window;
