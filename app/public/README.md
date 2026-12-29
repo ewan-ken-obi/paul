@@ -31,7 +31,7 @@ Website: https://ewan-ken-obi.github.io/paul/
 ## When something is wrong
 
 1. **A line at the top of Paul names the trouble.** Follow it. It is also in the morning note.
-2. **No morning note, no alerts.** Open the Sheet, choose Paul, then Set up. The tab Log says what happened.
+2. **No morning note, no alerts.** Open the Sheet and choose Paul, then Check every part. It names what does not work and what to press. The tab Log says what happened.
 3. **A phone is lost.** Open the Sheet, choose Paul, then Lock every device out. Paul mails a new link for the others.
 4. **The website does not open.** Settings, Pages in this repository shows whether it is published.
 
@@ -41,5 +41,5 @@ The branch `source` holds the code, the tests and the build. The files here are 
 
 ## Versions
 
-1. 1.1, December 29, 2026. Paul makes his own code and mails the link that connects a device. The menu Paul in the Sheet. Trouble in Google is said on the page and in the morning note. A file opened by its address no longer takes the place of the page. The script changed.
+1. 1.1, December 29, 2026. Paul makes his own code and mails the link that connects a device. The menu Paul in the Sheet, with a check of every part. Trouble in Google is said on the page and in the morning note. A file opened by its address no longer takes the place of the page. The script changed.
 2. 1.0, December 29, 2026. First version.
