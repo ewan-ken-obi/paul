@@ -1,8 +1,9 @@
 /* Keeps Paul open without a signal, and shows his alerts when he is closed. */
-const V = 'paul-557641be56', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
+const V = 'paul-098b3320c9', SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('paul-') && x !== V && x !== 'paul-link').map(x => caches.delete(x)))).then(() => self.clients.claim())));
-/* The saved copy opens at once. A newer one is fetched behind it and is there the next time. */
+/* The saved copy opens at once. A newer one is fetched behind it and is there the next time. The host lets browsers keep pages for
+   ten minutes, so the page itself is always asked for afresh. */
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   /* the hand-over from Safari to the Home Screen, answered here and never sent anywhere */
@@ -10,7 +11,7 @@ self.addEventListener('fetch', e => {
   /* only the page itself is kept as the page: any other file opened by its address goes straight to the network */
   const top = e.request.mode === 'navigate', home = new URL('./', self.registration.scope).pathname; if (top && u.pathname !== home && u.pathname !== home + 'index.html') return;
   const key = top ? './' : e.request;
-  e.respondWith(caches.open(V).then(async c => { const hit = await c.match(key), net = fetch(e.request).then(r => { if (r.ok) c.put(key, r.clone()); return r; }); if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }));
+  e.respondWith(caches.open(V).then(async c => { const hit = await c.match(key), net = (top ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request)).then(r => { if (r.ok) c.put(key, r.clone()); return r; }); if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }));
 });
 /* The alert itself carries nothing. The words are fetched from your own script, so they pass through no one else. */
 const box = async () => { const r = await (await caches.open('paul-link')).match('/link'); if (!r) return null; const l = await r.json(), stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000); try { const a = await fetch(l.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: l.key, do: 'box' }), signal: stop.signal }); return await a.json(); } finally { clearTimeout(t); } };
