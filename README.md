@@ -23,6 +23,6 @@ node tools/pack.mjs
 
 The website is then in `out/site`, one level above `app`. Upload those files to the branch `main`.
 
-`VITE_SHEET=<id of a ready-made Sheet>` before `npx vite build` makes the site offer that Sheet to copy, in place of pasting the script.
+`app/src/sheet.ts` names the ready-made Sheet that the site offers to copy. When the script changes, paste `app/build/Code.gs` over the old one in that Sheet too (the website puts its own address into `SITE` when it copies the script; by hand, write the address there).
 
 Raise `version` in `app/package.json` with every change, and add a line under Versions in `app/public/README.md`.
