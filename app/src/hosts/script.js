@@ -10,7 +10,7 @@ export function scriptHost(url, key) {
     if (d.error) throw { code: d.error, say: (WORDS[d.error] || WORDS.failed) + (d.message ? ' ' + d.message : '') }; return d;
   };
   return {
-    kind: 'script', url, key, call, sync: ({ ctx, seen, make, ...o }) => call({ do: 'sync', ...o }).then(r => (r.version < NEED ? { ...r, notice: 'This page is newer than Paul\u2019s script. Copy the script again in Settings and paste it over the old one.' } : r)), hello: () => call({ do: 'sync', since: 1e15 }),
+    kind: 'script', url, key, call, sync: ({ ctx, seen, make, ...o }) => call({ do: 'sync', zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...o }).then(r => (r.version < NEED ? { ...r, notice: 'This page is newer than Paul\u2019s script. Copy the script again in Settings and paste it over the old one.' } : r)), hello: () => call({ do: 'sync', since: 1e15 }),
     hold: o => call({ do: 'hold', ...o }).then(r => r.event), report: () => call({ do: 'report' }), morning: () => call({ do: 'morning' }), mail: () => call({ do: 'mail' }),
     /* the phone alert worker has no access to page storage, so the link is left where it can read it */
     remember: () => { try { caches.open('paul-link').then(c => c.put('/link', new Response(JSON.stringify({ url, key })))); } catch { /* no worker here */ } },
